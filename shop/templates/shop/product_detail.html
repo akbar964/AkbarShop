@@ -1,0 +1,215 @@
+﻿{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'shop:product_list' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name|truncatechars:40 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Изображения -->
+        <div class="col-md-5">
+            <div id="productCarousel" class="carousel slide border rounded" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    {% if product.image %}
+                        <div class="carousel-item active">
+                            <img src="{{ product.image.url }}" class="d-block w-100" alt="{{ product.name }}"
+                                 style="height: 400px; object-fit: contain; background: #f8f9fa;">
+                        </div>
+                    {% else %}
+                        <div class="carousel-item active">
+                            <img src="{% static 'shop/img/placeholder.png' %}" class="d-block w-100" alt="Нет изображения"
+                                 style="height: 400px; object-fit: contain; background: #f8f9fa;">
+                        </div>
+                    {% endif %}
+                    {% for img in product.additional_images.all %}
+                        <div class="carousel-item">
+                            <img src="{{ img.image.url }}" class="d-block w-100" alt="{{ img.alt_text }}"
+                                 style="height: 400px; object-fit: contain; background: #f8f9fa;">
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if product.additional_images.exists %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#productCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" style="filter: invert(1);"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#productCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" style="filter: invert(1);"></span>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Детали товара -->
+        <div class="col-md-7">
+            <h1 class="h2">{{ product.name }}</h1>
+
+            <div class="mb-3 d-flex align-items-center gap-2">
+                <div class="stars-display">
+                    {% for i in "12345"|make_list %}
+                        {% if forloop.counter <= avg_rating %}
+                            <i class="fas fa-star text-warning"></i>
+                        {% else %}
+                            <i class="far fa-star text-warning"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="text-muted small">{{ reviews.count }} отзыв{{ reviews.count|pluralize:",,ов" }}</span>
+                <span class="text-muted small">| Артикул: {{ product.id }}</span>
+            </div>
+
+            <div class="price-section mb-4 p-3 bg-light rounded">
+                {% if product.discount_price %}
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="display-6 text-danger fw-bold">{{ product.discount_price }} сом</span>
+                        <div>
+                            <del class="h5 text-muted d-block">{{ product.price }} сом</del>
+                            <span class="badge bg-danger">Экономия {{ product.price|floatformat:0 }} - {{ product.discount_price|floatformat:0 }} сом</span>
+                        </div>
+                    </div>
+                {% else %}
+                    <span class="display-6 fw-bold">{{ product.price }} сом</span>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <strong>Наличие:</strong>
+                {% if product.stock > 0 %}
+                    <span class="text-success ms-2"><i class="fas fa-check-circle"></i> В наличии ({{ product.stock }} шт.)</span>
+                {% else %}
+                    <span class="text-danger ms-2"><i class="fas fa-times-circle"></i> Нет в наличии</span>
+                {% endif %}
+            </div>
+
+            {% if product.stock > 0 %}
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Количество:</label>
+                <div class="input-group quantity-group">
+                    <button class="btn btn-outline-secondary decrement" type="button">−</button>
+                    <input type="number" id="quantity" value="1" min="1" max="{{ product.stock }}"
+                           class="form-control text-center" style="max-width: 80px;">
+                    <button class="btn btn-outline-secondary increment" type="button">+</button>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex gap-2 flex-wrap mb-4">
+                <button class="btn btn-primary btn-lg add-to-cart" data-id="{{ product.id }}"
+                        {% if product.stock == 0 %}disabled{% endif %}>
+                    <i class="fas fa-cart-plus me-1"></i>Добавить в корзину
+                </button>
+                <button class="btn btn-outline-danger btn-lg favorite-btn" data-id="{{ product.id }}">
+                    <i class="fa-{% if is_favorite %}solid{% else %}regular{% endif %} fa-heart me-1"></i>
+                    <span class="fav-text">{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</span>
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Описание</h5>
+                    <p class="card-text">{{ product.description|linebreaks }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Похожие товары -->
+    {% if similar_products %}
+    <div class="mt-5">
+        <h3 class="mb-4">Похожие товары</h3>
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            {% for similar in similar_products %}
+            <div class="col">
+                <div class="card h-100 shadow-sm product-card">
+                    <a href="{{ similar.get_absolute_url }}">
+                        {% if similar.image %}
+                            <img src="{{ similar.image.url }}" class="card-img-top" alt="{{ similar.name }}" style="height: 160px; object-fit: cover;">
+                        {% else %}
+                            <img src="{% static 'shop/img/placeholder.png' %}" class="card-img-top" alt="Нет изображения" style="height: 160px; object-fit: cover;">
+                        {% endif %}
+                    </a>
+                    <div class="card-body p-2">
+                        <p class="small mb-1">
+                            <a href="{{ similar.get_absolute_url }}" class="text-decoration-none text-dark">
+                                {{ similar.name|truncatechars:35 }}
+                            </a>
+                        </p>
+                        <strong class="text-primary">{{ similar.get_price }} сом</strong>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Отзывы -->
+    <div class="mt-5">
+        <h3 class="mb-4">Отзывы <span class="badge bg-secondary">{{ reviews.count }}</span></h3>
+        <div class="row">
+            <div class="col-lg-8">
+                {% for review in reviews %}
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <strong><i class="fas fa-user-circle me-1 text-muted"></i>{{ review.user.username }}</strong>
+                                <small class="text-muted">{{ review.created_at|date:"d.m.Y" }}</small>
+                            </div>
+                            <div class="mb-2">
+                                {% for i in "12345"|make_list %}
+                                    {% if forloop.counter <= review.rating %}
+                                        <i class="fas fa-star text-warning"></i>
+                                    {% else %}
+                                        <i class="far fa-star text-warning"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <p class="mb-0">{{ review.comment }}</p>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="alert alert-light">
+                        <i class="fas fa-comment-slash me-2"></i>Отзывов пока нет. Будьте первым!
+                    </div>
+                {% endfor %}
+
+                {% if user.is_authenticated %}
+                    <div class="card mt-4 shadow-sm">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">Оставить отзыв</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post">
+                                {% csrf_token %}
+                                {% for field in form %}
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                                        {{ field }}
+                                        {% if field.errors %}
+                                            <div class="text-danger small">{{ field.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-1"></i>Отправить отзыв
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info mt-3">
+                        <a href="/admin/login/?next={{ request.path }}">Войдите</a>, чтобы оставить отзыв.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

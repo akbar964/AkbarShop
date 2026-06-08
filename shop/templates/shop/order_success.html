@@ -1,0 +1,33 @@
+﻿{% extends 'shop/base.html' %}
+
+{% block title %}Заказ оформлен{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card shadow-sm p-4">
+                <div class="mb-4">
+                    <i class="fas fa-check-circle fa-5x text-success"></i>
+                </div>
+                <h2 class="text-success mb-3">Заказ оформлен!</h2>
+                <p class="lead">Спасибо за покупку, <strong>{{ order.first_name }}</strong>!</p>
+                <div class="alert alert-light text-start">
+                    <p class="mb-1"><strong>Номер заказа:</strong> #{{ order.id }}</p>
+                    <p class="mb-1"><strong>Сумма:</strong> {{ order.total_price }} сом</p>
+                    <p class="mb-1"><strong>Адрес доставки:</strong> {{ order.city }}, {{ order.address }}</p>
+                    <p class="mb-0"><strong>Статус:</strong>
+                        <span class="badge bg-warning text-dark">{{ order.get_status_display }}</span>
+                    </p>
+                </div>
+                <p class="text-muted small">Подтверждение будет отправлено на {{ order.email }}</p>
+                <div class="d-flex gap-3 justify-content-center mt-3">
+                    <a href="{% url 'shop:product_list' %}" class="btn btn-primary">
+                        <i class="fas fa-store me-1"></i>Продолжить покупки
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
