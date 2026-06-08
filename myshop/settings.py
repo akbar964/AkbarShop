@@ -5,7 +5,7 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Безопасность: читаем из переменных окружения, для локалки — дефолт
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-(^!@(c@mj=%ej)0de*#^fmab$e7+p#^hxtbfea3!5g^%6!r$qt')
+SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production-use-env-variable')
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
